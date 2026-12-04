@@ -6,6 +6,9 @@ import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { requireAuth, requireRole } from './middleware/auth.js';
 import { authorize } from './middleware/authorize.js';
+import { redis } from './cache.js';
+import { requestLogger } from './middleware/requestLogger.js';
+import { logger } from './logger.js';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -19,21 +22,31 @@ function isText(value) {
 }
 
 app.use(express.json());
+app.use(requestLogger);
 
 app.get('/', (req, res) => {
   res.json({ message: 'Välkommen till denna startsida' });
 });
 
 //Lektion 7, modifierar med RBAC
+//Lektion 8 Optimera och skala
 //Rutter för resursen users
 
 app.use('/users', requireAuth);
 
 app.get('/users', authorize('read'), async (req, res) => {
+  //Kolla cachen
+  const cacheKey = 'users:all';
+  const cached = await redis.get(cacheKey);
+  if (cached) {
+    return res.json(JSON.parse(cached));
+  }
+
   const allUsers = await User.find();
   if (!allUsers) {
     return notFound(res);
   }
+  await redis.setEx(cacheKey, 60, JSON.stringify(allUsers));
   res.json(allUsers);
 });
 
@@ -57,6 +70,7 @@ app.post('/users', validateInput, authorize('create'), async (req, res) => {
     username: name,
     password: 'Standard123!',
   });
+  await redis.del('users:all');
   res.status(201).json(user);
 });
 
@@ -67,6 +81,7 @@ app.put('/users/:id', validateInput, authorize('update'), async (req, res) => {
     { name, email },
     { returnDocument: 'after', runValidators: true }
   );
+  await redis.del('users:all');
   res.status(200).json(user);
 });
 
@@ -77,6 +92,7 @@ app.delete(
   authorize('delete'),
   async (req, res) => {
     await User.findByIdAndDelete(req.params.id);
+    await redis.del('users:all');
     res.status(204).send();
   }
 );
@@ -123,6 +139,8 @@ app.get('/me', requireAuth, (req, res) => {
 //Lektion 6 är slut
 
 app.use((err, req, res, next) => {
+  logger.error(err.message, { stack: err.stack, url: req.originalUrl });
+
   if (err.code === 11000) {
     return res.status(409).json({ message: 'Avändarnamnet är upptaget' });
   }
