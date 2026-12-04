@@ -1,0 +1,10 @@
+$kind: http-request
+name: http://localhost:3000/auth/register
+description: Registrera ny användare
+url: http://localhost:3000/auth/register
+method: POST
+body:
+  type: json
+  content: '{"username":"testare2", "password": "fiskMÅS26!"}'
+examples: .resources/http-localhost-3000-auth-register.resources/examples
+order: 1000

@@ -1,0 +1,26 @@
+$kind: http-example
+name: http://localhost:3000/auth/register
+request:
+  url: http://localhost:3000/auth/login
+  method: POST
+  body:
+    type: json
+    content: '{"username":"testare2", "password": "fiskMÅS26!"}'
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    X-Powered-By: Express
+    Content-Type: application/json; charset=utf-8
+    Content-Length: "231"
+    ETag: W/"e7-c6G8JOxrhgjhQ8yDek6yd3rt1I4"
+    Date: Sun, 22 Nov 2026 12:53:57 GMT
+    Connection: keep-alive
+    Keep-Alive: timeout=5
+  body:
+    type: json
+    content: |-
+      {
+        "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjZiMDJkZTJjMjljODNmYWIwMDg1YzgxYyIsInVzZXJuYW1lIjoidGVzdGFyZTIiLCJyb2xlIjoidXNlciIsImlhdCI6MTc5NTM1MjAzNywiZXhwIjoxNzk1MzU1NjM3fQ.NYejJkef56FJKxdxtrchpEgOh2GGCTHuP-EcityKcZk"
+      }
+order: 1000

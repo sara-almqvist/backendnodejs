@@ -5,6 +5,7 @@ import { validateInput } from './middleware/validate.js';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { requireAuth, requireRole } from './middleware/auth.js';
+import { authorize } from './middleware/authorize.js';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -23,8 +24,12 @@ app.get('/', (req, res) => {
   res.json({ message: 'Välkommen till denna startsida' });
 });
 
+//Lektion 7, modifierar med RBAC
 //Rutter för resursen users
-app.get('/users', async (req, res) => {
+
+app.use('/users', requireAuth);
+
+app.get('/users', authorize('read'), async (req, res) => {
   const allUsers = await User.find();
   if (!allUsers) {
     return notFound(res);
@@ -32,7 +37,7 @@ app.get('/users', async (req, res) => {
   res.json(allUsers);
 });
 
-app.get('/users/:id', async (req, res) => {
+app.get('/users/:id', authorize('read'), async (req, res) => {
   try {
     const user = await User.findById(req.params.id);
     if (!user) {
@@ -44,13 +49,18 @@ app.get('/users/:id', async (req, res) => {
   }
 });
 
-app.post('/users', validateInput, async (req, res) => {
+app.post('/users', validateInput, authorize('create'), async (req, res) => {
   const { name, email } = req.body;
-  const user = await User.create({ name, email });
+  const user = await User.create({
+    name,
+    email,
+    username: name,
+    password: 'Standard123!',
+  });
   res.status(201).json(user);
 });
 
-app.put('/users/:id', validateInput, async (req, res) => {
+app.put('/users/:id', validateInput, authorize('update'), async (req, res) => {
   const { name, email } = req.body;
   const user = await User.findByIdAndUpdate(
     req.params.id,
@@ -64,6 +74,7 @@ app.delete(
   '/users/:id',
   requireAuth,
   requireRole('admin'),
+  authorize('delete'),
   async (req, res) => {
     await User.findByIdAndDelete(req.params.id);
     res.status(204).send();

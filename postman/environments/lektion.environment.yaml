@@ -1,0 +1,7 @@
+name: lektion
+values:
+  - key: brucetoken
+    value: ''
+  - key: saratoken
+    value: ''
+color: 60
